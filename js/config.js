@@ -11,7 +11,7 @@
  */
 window.SHOP_DEFAULT_CONFIG = {
   // Paste your deployed Google Apps Script Web App URL here (ends in /exec)
-  scriptUrl: '',
+  scriptUrl: 'https://script.google.com/macros/s/AKfycbwGpOsHPWOI2fz87-XKUdKk0taLMyj29Nasm9LACNACp7H2cAOQ1h9FTPSSUR01WtLF/exec',
 
   // Optional: Your direct Google Sheet URL (just for quick "Open Sheet" button)
   spreadsheetUrl: '',

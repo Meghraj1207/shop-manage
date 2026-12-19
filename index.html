@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repair Shop Manager</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Allow sharing index.html?track=REP-0001 directly with customers
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var trackJob = params.get('track');
+      if (trackJob) {
+        window.location.replace('track.html?job=' + encodeURIComponent(trackJob));
+      }
+    })();
+  </script>
+</head>
+<body>
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h1 id="login-shop-name">TechCare Repair Shop</h1>
+        <p id="login-subtitle">Sign in to manage repairs &amp; customers</p>
+      </div>
+
+      <form id="login-form" autocomplete="on">
+        <div class="field" style="margin-bottom:12px;">
+          <label for="login-username">User ID</label>
+          <input type="text" id="login-username" class="input" required autocomplete="username" placeholder="Enter your User ID">
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div style="display:flex; gap:6px;">
+            <input type="password" id="login-password" class="input" required autocomplete="current-password" placeholder="Enter your password">
+            <button type="button" id="btn-toggle-pass" class="btn btn-sm" style="flex-shrink:0;">Show</button>
+          </div>
+        </div>
+        <div class="login-remember-row">
+          <label>
+            <input type="checkbox" id="login-remember">
+            <span>Keep me signed in (7 days)</span>
+          </label>
+        </div>
+        <button type="submit" id="btn-login-submit" class="btn btn-primary" style="width:100%; padding:10px 14px; font-size:14px;">
+          Sign In
+        </button>
+      </form>
+
+      <div id="login-error" class="connection-msg err hidden"></div>
+
+      <div id="login-demo-hint" class="login-hint hidden">
+        <strong>Local Demo Mode</strong> (no Google Sheet URL connected yet).<br>
+        Default demo login: ID <code>admin</code> &nbsp;|&nbsp; Pass <code>admin123</code>
+      </div>
+
+      <div id="login-sheet-panel" class="login-sheet-setup hidden">
+        <div class="field">
+          <label for="login-script-url">Google Apps Script Web App URL (<code>/exec</code>)</label>
+          <input type="url" id="login-script-url" class="input mono" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" id="btn-login-save-url" class="btn btn-primary btn-sm">Save Sheet URL</button>
+          <button type="button" id="btn-login-clear-url" class="btn btn-sm">Use Demo Mode</button>
+        </div>
+      </div>
+
+      <div class="login-footer-links">
+        <button type="button" id="btn-login-toggle-sheet" class="btn btn-ghost btn-sm" style="padding-left:0;">Configure Sheet URL</button>
+        <a href="track.html">Customer Repair Tracker &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div id="sidebar-shop-name" class="brand-name">TechCare Repair Shop</div>
+          <div class="brand-sub">Shop &amp; Job Manager</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Main navigation">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </button>
+
+        <button class="nav-item" data-view="form">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          New Repair Form
+        </button>
+
+        <button class="nav-item" data-view="records">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+          Repair Records
+          <span id="nav-records-count" class="nav-badge">0</span>
+        </button>
+
+        <button class="nav-item" data-view="customers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Customers DB
+          <span id="nav-customers-count" class="nav-badge">0</span>
+        </button>
+
+        <div class="nav-divider"></div>
+
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Sheet &amp; Settings
+        </button>
+
+        <a class="nav-item" href="track.html" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Customer Tracker
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-card">
+          <div class="sync-status-row">
+            <span id="sync-dot" class="sync-dot"></span>
+            <span id="sync-label">Local Demo Mode</span>
+          </div>
+          <div id="sync-meta" class="sync-meta">Saved in this browser</div>
+          <div class="user-row">
+            <span id="sidebar-username" class="user-chip">admin</span>
+            <button type="button" id="btn-logout" class="logout-btn">Logout</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-btn" class="menu-btn" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 id="page-title" class="page-title">Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-sync" class="btn btn-sm" title="Refresh records from Google Sheet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Sync
+          </button>
+          <a id="btn-open-sheet" class="btn btn-sm hidden" href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Open Sheet
+          </a>
+          <button id="btn-top-new" class="btn btn-primary btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Repair Job
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ================= DASHBOARD VIEW ================= -->
+        <section id="view-dashboard" class="view-section active">
+          <div id="local-mode-banner" class="banner hidden">
+            <div>
+              <strong>Running in Local Demo Mode</strong>
+              <span>Data is currently stored only in this browser. Connect your Google Sheet link in Settings to save everything online across devices.</span>
+            </div>
+            <button class="btn btn-sm" id="banner-goto-settings">Configure Google Sheet</button>
+          </div>
+
+          <div class="stats-grid" id="dashboard-stats"></div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Repair Jobs</h2>
+                  <p class="card-sub">Latest entries added to your shop</p>
+                </div>
+                <button class="btn btn-sm" data-goto="records">View All</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Job #</th>
+                      <th>Customer</th>
+                      <th>Device</th>
+                      <th>Status</th>
+                      <th>Balance</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-jobs-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Quick Actions</h2>
+                    <p class="card-sub">Common shop workflows</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="quick-actions-grid">
+                    <button class="quick-action-tile" id="qa-new-job">
+                      <strong>+ New Job Intake</strong>
+                      <span>Register a device repair</span>
+                    </button>
+                    <button class="quick-action-tile" data-goto="records">
+                      <strong>All Records</strong>
+                      <span>Search, filter &amp; print</span>
+                    </button>
+                    <button class="quick-action-tile" data-goto="customers">
+                      <strong>Customer DB</strong>
+                      <span>History &amp; repeat clients</span>
+                    </button>
+                    <button class="quick-action-tile" id="qa-copy-track">
+                      <strong>Share Tracker Link</strong>
+                      <span>Let customers check status</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Jobs by Status</h2>
+                    <p class="card-sub">Live workload overview</p>
+                  </div>
+                </div>
+                <div class="card-body" style="padding-top:6px;">
+                  <div id="status-breakdown" class="status-bar-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= FORM VIEW ================= -->
+        <section id="view-form" class="view-section">
+          <form id="job-form" autocomplete="off">
+            <div class="banner info hidden" id="edit-mode-banner">
+              <div>
+                <strong id="edit-mode-title">Editing Job REP-0001</strong>
+                <span>Changes will update this existing record in your database.</span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-cancel-edit">Switch to New Job</button>
+            </div>
+
+            <div class="form-layout">
+              <!-- Ticket & Customer Card -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">1. Job &amp; Customer Details</h2>
+                    <p class="card-sub">Auto job number &amp; returning customer lookup</p>
+                  </div>
+                  <span id="returning-badge" class="returning-pill hidden">Returning Customer</span>
+                </div>
+                <div class="card-body">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="f-jobNo">Job / Ticket Number <span class="req">*</span></label>
+                      <input type="text" id="f-jobNo" class="input mono" required placeholder="REP-0001">
+                    </div>
+                    <div class="field">
+                      <label for="f-status">Status</label>
+                      <select id="f-status" class="select"></select>
+                    </div>
+                    <div class="field">
+                      <label for="f-phone">Phone Number <span class="req">*</span></label>
+                      <input type="tel" id="f-phone" class="input" list="customer-phone-list" required placeholder="9876543210">
+                      <datalist id="customer-phone-list"></datalist>
+                      <span class="field-hint">Type an existing phone to auto-fill returning customer</span>
+                    </div>
+                    <div class="field">
+                      <label for="f-altPhone">Alternate / WhatsApp</label>
+                      <input type="tel" id="f-altPhone" class="input" placeholder="Optional">
+                    </div>
+                    <div class="field span-2">
+                      <label for="f-customerName">Customer Full Name <span class="req">*</span></label>
+                      <input type="text" id="f-customerName" class="input" list="customer-name-list" required placeholder="e.g. Rahul Sharma">
+                      <datalist id="customer-name-list"></datalist>
+                    </div>
+                    <div class="field span-2">
+                      <label for="f-email">Email</label>
+                      <input type="email" id="f-email" class="input" placeholder="Optional (for records)">
+                    </div>
+                    <div class="field span-2">
+                      <label for="f-address">Address</label>
+                      <textarea id="f-address" class="textarea" style="min-height:56px;" placeholder="Customer address (optional)"></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Device Info Card -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">2. Device &amp; Problem Details</h2>
+                    <p class="card-sub">Capture model, serial, accessories &amp; fault</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="f-deviceType">Device Type <span class="req">*</span></label>
+                      <select id="f-deviceType" class="select"></select>
+                    </div>
+                    <div class="field">
+                      <label for="f-brandModel">Brand &amp; Model <span class="req">*</span></label>
+                      <input type="text" id="f-brandModel" class="input" required placeholder="e.g. HP Pavilion 15">
+                    </div>
+                    <div class="field">
+                      <label for="f-serialNo">Serial No. / IMEI</label>
+                      <input type="text" id="f-serialNo" class="input mono" placeholder="Optional">
+                    </div>
+                    <div class="field">
+                      <label for="f-devicePasscode">Password / PIN (Shop Only)</label>
+                      <input type="text" id="f-devicePasscode" class="input mono" placeholder="Hidden from customer copy">
+                    </div>
+                    <div class="field span-2">
+                      <label>Accessories Received</label>
+                      <div id="accessories-chips" class="chips-row"></div>
+                      <input type="text" id="f-accessoriesOther" class="input" style="margin-top:6px;" placeholder="Other accessories (optional, comma-separated)">
+                    </div>
+                    <div class="field span-2">
+                      <label for="f-deviceCondition">Physical Condition at Intake</label>
+                      <input type="text" id="f-deviceCondition" class="input" placeholder="e.g. Minor scratches on lid, powers on, screen intact">
+                    </div>
+                    <div class="field span-2">
+                      <label for="f-problem">Reported Problem / Service Request <span class="req">*</span></label>
+                      <textarea id="f-problem" class="textarea" required placeholder="Describe the issue reported by the customer..."></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Billing & Technician Card -->
+              <div class="card form-span-2">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">3. Schedule, Diagnosis &amp; Billing</h2>
+                    <p class="card-sub">Dates, technician notes, estimate, advance &amp; warranty</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="form-grid-3">
+                    <div class="field">
+                      <label for="f-dateReceived">Date Received <span class="req">*</span></label>
+                      <input type="date" id="f-dateReceived" class="input" required>
+                    </div>
+                    <div class="field">
+                      <label for="f-expectedDate">Expected Delivery Date</label>
+                      <input type="date" id="f-expectedDate" class="input">
+                    </div>
+                    <div class="field">
+                      <label for="f-technician">Assigned Technician</label>
+                      <input type="text" id="f-technician" class="input" placeholder="e.g. Arjun">
+                    </div>
+
+                    <div class="field">
+                      <label for="f-estimatedCost">Estimated Cost (<span class="currency-sym">₹</span>)</label>
+                      <input type="number" id="f-estimatedCost" class="input" min="0" step="any" placeholder="0">
+                    </div>
+                    <div class="field">
+                      <label for="f-advancePaid">Advance Paid (<span class="currency-sym">₹</span>)</label>
+                      <input type="number" id="f-advancePaid" class="input" min="0" step="any" placeholder="0">
+                    </div>
+                    <div class="field">
+                      <label for="f-finalCost">Final Amount (<span class="currency-sym">₹</span>)</label>
+                      <input type="number" id="f-finalCost" class="input" min="0" step="any" placeholder="Leave 0 to use estimate">
+                    </div>
+
+                    <div class="field">
+                      <label for="f-warrantyDays">Warranty (Days)</label>
+                      <input type="number" id="f-warrantyDays" class="input" min="0" step="1" placeholder="30">
+                    </div>
+                    <div class="field">
+                      <label for="f-paymentStatus">Payment Status</label>
+                      <select id="f-paymentStatus" class="select">
+                        <option value="AUTO">Auto-calculate</option>
+                        <option value="Unpaid">Unpaid</option>
+                        <option value="Partial">Partial</option>
+                        <option value="Paid">Paid</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="f-diagnosis">Diagnosis / Work Done</label>
+                      <input type="text" id="f-diagnosis" class="input" placeholder="Shown on receipt &amp; tracker">
+                    </div>
+
+                    <div class="field span-3">
+                      <label for="f-internalNotes">Internal Shop Notes (Private)</label>
+                      <input type="text" id="f-internalNotes" class="input" placeholder="Part supplier, discount reason, private remarks (hidden from customer copy &amp; tracker)">
+                    </div>
+                  </div>
+
+                  <div class="billing-preview">
+                    <div>
+                      <div class="billing-preview-label">Billable Total</div>
+                      <div id="bp-total" class="billing-preview-val">₹0</div>
+                    </div>
+                    <div>
+                      <div class="billing-preview-label">Advance Paid</div>
+                      <div id="bp-advance" class="billing-preview-val">₹0</div>
+                    </div>
+                    <div>
+                      <div class="billing-preview-label">Balance Due</div>
+                      <div id="bp-balance" class="billing-preview-val clear">₹0</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-footer-bar">
+              <div style="font-size:12px; color:var(--text-muted);" id="form-save-hint">
+                Saves directly to your connected Google Sheet (or local browser in demo mode).
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn" id="btn-reset-form">Clear Form</button>
+                <button type="submit" class="btn btn-primary" data-print-after="0" id="btn-save-job">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Save Repair Job
+                </button>
+                <button type="submit" class="btn btn-success" data-print-after="1" id="btn-save-print">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  Save &amp; Print Receipt
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ================= RECORDS TABLE VIEW ================= -->
+        <section id="view-records" class="view-section">
+          <div class="card">
+            <div class="filter-bar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="filter-search" class="input" placeholder="Search job #, name, phone, device, serial, problem...">
+              </div>
+              <select id="filter-status" class="select" style="width:auto; min-width:145px;">
+                <option value="">All Statuses</option>
+              </select>
+              <select id="filter-device" class="select" style="width:auto; min-width:130px;">
+                <option value="">All Devices</option>
+              </select>
+              <select id="filter-sort" class="select" style="width:auto; min-width:140px;">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="job-desc">Job # (High–Low)</option>
+                <option value="balance-desc">Highest Balance</option>
+              </select>
+              <button id="btn-export-csv" class="btn btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export CSV
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Job #</th>
+                    <th>Received</th>
+                    <th>Customer</th>
+                    <th>Device</th>
+                    <th>Problem</th>
+                    <th>Status</th>
+                    <th>Total / Bal</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="records-table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <span id="records-summary-text">Showing 0 of 0 jobs</span>
+              <span id="records-balance-summary">Total Balance Due: ₹0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= CUSTOMERS DB VIEW ================= -->
+        <section id="view-customers" class="view-section">
+          <div class="card">
+            <div class="filter-bar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="customer-search" class="input" placeholder="Search customer by name, phone, email, address...">
+              </div>
+              <button id="btn-export-customers" class="btn btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Customers CSV
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Total Repairs</th>
+                    <th>Active</th>
+                    <th>Total Spent</th>
+                    <th>Balance Due</th>
+                    <th>Last Visit</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <span id="customers-summary-text">0 unique customers</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SETTINGS VIEW ================= -->
+        <section id="view-settings" class="view-section">
+          <div class="settings-grid">
+            <!-- Left column: Connection & Shop Config -->
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Google Spreadsheet Connection</h2>
+                    <p class="card-sub">Connect your Google Sheet via Apps Script Web App URL (free forever)</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="form-grid" style="grid-template-columns:1fr;">
+                    <div class="field">
+                      <label for="s-scriptUrl">Apps Script Web App URL (ends in <code>/exec</code>)</label>
+                      <input type="url" id="s-scriptUrl" class="input mono" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+                    </div>
+                    <div class="field">
+                      <label for="s-spreadsheetUrl">Direct Google Sheet URL (optional, for quick open button)</label>
+                      <input type="url" id="s-spreadsheetUrl" class="input mono" placeholder="https://docs.google.com/spreadsheets/d/...">
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+                    <button type="button" id="btn-test-conn" class="btn btn-sm">Test Connection</button>
+                    <button type="button" id="btn-save-settings" class="btn btn-primary btn-sm">Save All Settings</button>
+                    <button type="button" id="btn-push-local" class="btn btn-sm">Push Local Records to Sheet</button>
+                  </div>
+                  <div id="conn-feedback" class="connection-msg hidden"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Login Account &amp; Password</h2>
+                    <p class="card-sub">Single-user admin login stored privately on Google's servers (never in GitHub)</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <form id="credentials-form" autocomplete="off">
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="c-currentPassword">Current Password <span class="req">*</span></label>
+                        <input type="password" id="c-currentPassword" class="input" required placeholder="Current password">
+                      </div>
+                      <div class="field">
+                        <label for="c-newUsername">New User ID <span class="req">*</span></label>
+                        <input type="text" id="c-newUsername" class="input" required placeholder="admin">
+                      </div>
+                      <div class="field">
+                        <label for="c-newPassword">New Password <span class="req">*</span></label>
+                        <input type="password" id="c-newPassword" class="input" required minlength="4" placeholder="At least 4 characters">
+                      </div>
+                      <div class="field">
+                        <label for="c-confirmPassword">Confirm New Password <span class="req">*</span></label>
+                        <input type="password" id="c-confirmPassword" class="input" required minlength="4" placeholder="Repeat new password">
+                      </div>
+                    </div>
+                    <div style="margin-top:12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                      <button type="submit" id="btn-change-creds" class="btn btn-primary btn-sm">Update Login Credentials</button>
+                      <span style="font-size:11.5px; color:var(--text-muted);">Changing password signs out other devices.</span>
+                    </div>
+                    <div id="creds-feedback" class="connection-msg hidden"></div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Shop Profile &amp; Receipt Branding</h2>
+                    <p class="card-sub">Shown on the dashboard, printed receipts &amp; customer tracker</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="form-grid">
+                    <div class="field span-2">
+                      <label for="s-shopName">Shop Name</label>
+                      <input type="text" id="s-shopName" class="input">
+                    </div>
+                    <div class="field span-2">
+                      <label for="s-shopTagline">Tagline</label>
+                      <input type="text" id="s-shopTagline" class="input">
+                    </div>
+                    <div class="field">
+                      <label for="s-shopPhone">Shop Phone</label>
+                      <input type="text" id="s-shopPhone" class="input">
+                    </div>
+                    <div class="field">
+                      <label for="s-shopEmail">Shop Email</label>
+                      <input type="email" id="s-shopEmail" class="input">
+                    </div>
+                    <div class="field span-2">
+                      <label for="s-shopAddress">Shop Address</label>
+                      <input type="text" id="s-shopAddress" class="input">
+                    </div>
+                    <div class="field">
+                      <label for="s-shopGst">GST / Tax ID (optional)</label>
+                      <input type="text" id="s-shopGst" class="input">
+                    </div>
+                    <div class="field">
+                      <label for="s-jobPrefix">Job Number Prefix</label>
+                      <input type="text" id="s-jobPrefix" class="input mono" placeholder="REP">
+                    </div>
+                    <div class="field">
+                      <label for="s-currency">Currency Symbol</label>
+                      <input type="text" id="s-currency" class="input" placeholder="₹">
+                    </div>
+                    <div class="field">
+                      <label for="s-defaultWarrantyDays">Default Warranty (Days)</label>
+                      <input type="number" id="s-defaultWarrantyDays" class="input" min="0">
+                    </div>
+                    <div class="field span-2">
+                      <label for="s-printLayout">Default Print Layout</label>
+                      <select id="s-printLayout" class="select">
+                        <option value="a4-dual">A4 Dual Copy (Customer Copy + Shop Copy)</option>
+                        <option value="a4-single">A4 Single Full Service Receipt</option>
+                        <option value="thermal-80">80mm Thermal POS Slip</option>
+                      </select>
+                    </div>
+                    <div class="field span-2">
+                      <label for="s-terms">Receipt Terms &amp; Conditions (one per line)</label>
+                      <textarea id="s-terms" class="textarea" style="min-height:95px;"></textarea>
+                    </div>
+                  </div>
+                  <div style="margin-top:14px;">
+                    <button type="button" id="btn-save-settings-2" class="btn btn-primary btn-sm">Save All Settings</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right column: Setup Guide & Tools -->
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">1-Minute Google Sheet Setup</h2>
+                    <p class="card-sub">Follow these steps to store all data in your own Sheet</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <ol class="steps-list">
+                    <li>Open Google Sheets and create a blank spreadsheet (e.g. <strong>Shop Repairs</strong>).</li>
+                    <li>Click <strong>Extensions &rarr; Apps Script</strong>.</li>
+                    <li>Paste the code from <code>google-apps-script/Code.gs</code> in this project and click <strong>Save</strong>.</li>
+                    <li>Click <strong>Deploy &rarr; New deployment</strong> &rarr; choose <strong>Web app</strong>.</li>
+                    <li>Set <em>Execute as:</em> <strong>Me</strong> and <em>Who has access:</em> <strong>Anyone</strong>.</li>
+                    <li>Click <strong>Deploy</strong>, authorize it, copy the <strong>Web app URL</strong> (ends in <code>/exec</code>), paste it on the left, and click <strong>Test Connection</strong> &rarr; <strong>Save</strong>.</li>
+                  </ol>
+                  <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="google-apps-script/Code.gs" target="_blank" class="btn btn-sm">Open Code.gs</a>
+                    <button type="button" id="btn-copy-codegs" class="btn btn-sm">Copy Code.gs</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Deploy on GitHub Pages</h2>
+                    <p class="card-sub">So customers &amp; other phones automatically use your Sheet</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
+                    Copy this snippet and replace the contents of <code>js/config.js</code> before pushing to GitHub. That way anyone opening your link connects automatically without needing local setup!
+                  </p>
+                  <div id="config-js-preview" class="code-box"></div>
+                  <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="btn-copy-configjs" class="btn btn-primary btn-sm">Copy config.js</button>
+                    <button type="button" id="btn-download-configjs" class="btn btn-sm">Download config.js</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Backup, Import &amp; Local Tools</h2>
+                    <p class="card-sub">Manage CSV imports or browser demo data</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div style="display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <label class="btn btn-sm" style="cursor:pointer;">
+                        Import CSV File
+                        <input type="file" id="input-import-csv" accept=".csv,text/csv" class="hidden">
+                      </label>
+                      <button type="button" id="btn-load-demo" class="btn btn-sm">Load Sample Data</button>
+                      <button type="button" id="btn-clear-local" class="btn btn-danger btn-sm">Clear Local Cache</button>
+                    </div>
+                    <button type="button" id="btn-reset-overrides" class="btn btn-ghost btn-sm" style="align-self:flex-start;">
+                      Reset Settings to config.js Defaults
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= PRINT PREVIEW MODAL ================= -->
+  <div id="modal-print" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="print-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="print-modal-title" class="modal-title">Print Receipt</h3>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <select id="print-layout-select" class="select" style="width:auto; padding:6px 10px; font-size:12.5px;">
+            <option value="a4-dual">A4 Dual (Customer + Shop)</option>
+            <option value="a4-single">A4 Single Full Receipt</option>
+            <option value="thermal-80">80mm Thermal Slip</option>
+          </select>
+          <button type="button" id="btn-copy-track-link" class="btn btn-sm">Copy Track Link</button>
+          <a id="btn-print-whatsapp" class="btn btn-sm hidden" href="#" target="_blank" rel="noopener">WhatsApp</a>
+          <button type="button" id="btn-do-print" class="btn btn-primary btn-sm">Print Now</button>
+          <button type="button" class="icon-btn" data-close-modal="modal-print" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" style="background:#e2e8f0;">
+        <div id="print-preview-content" class="print-preview-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JOB DETAIL MODAL ================= -->
+  <div id="modal-detail" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detail-modal-title" class="modal-title">Job Details</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-detail" aria-label="Close">&times;</button>
+      </div>
+      <div id="detail-modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" id="detail-btn-edit" class="btn btn-sm">Edit Job</button>
+        <button type="button" id="detail-btn-print" class="btn btn-primary btn-sm">Print Receipt</button>
+        <button type="button" class="btn btn-sm" data-close-modal="modal-detail">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOMER HISTORY MODAL ================= -->
+  <div id="modal-customer" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="customer-modal-title" class="modal-title">Customer History</h3>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" id="customer-btn-new-job" class="btn btn-primary btn-sm">+ New Repair for Customer</button>
+          <button type="button" class="icon-btn" data-close-modal="modal-customer" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div id="customer-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Hidden Print Mount Point -->
+  <div id="print-area"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/print.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

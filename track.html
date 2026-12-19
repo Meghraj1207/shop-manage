@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Repair Status</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="track-page">
+  <div class="track-container">
+    <div class="track-header">
+      <div class="track-logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+        </svg>
+      </div>
+      <h1 id="tr-shop-name">TechCare Repair Shop</h1>
+      <p id="tr-shop-tagline">Check your device repair status online</p>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <form id="track-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="tr-job">Job / Ticket Number <span class="req">*</span></label>
+              <input type="text" id="tr-job" class="input mono" required placeholder="e.g. REP-0001">
+            </div>
+            <div class="field">
+              <label for="tr-phone">Registered Phone (or Last 4 digits)</label>
+              <input type="tel" id="tr-phone" class="input" placeholder="Optional verification">
+            </div>
+          </div>
+          <div style="margin-top:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <span id="tr-mode-note" style="font-size:12px; color:var(--text-muted);"></span>
+            <button type="submit" id="tr-submit" class="btn btn-primary">Check Repair Status</button>
+          </div>
+        </form>
+
+        <div id="tr-error" class="connection-msg err hidden"></div>
+      </div>
+    </div>
+
+    <div id="tr-result" class="card hidden" style="margin-top:18px;"></div>
+
+    <div class="track-shop-contact">
+      <div id="tr-contact-line"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/track.js"></script>
+</body>
+</html>

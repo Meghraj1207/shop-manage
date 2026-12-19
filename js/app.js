@@ -120,7 +120,7 @@
     document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
     $('view-' + viewName).classList.add('active');
 
-    document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+    document.querySelectorAll('.nav-item[data-view], .mnav-item[data-view]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.view === viewName);
     });
 
@@ -272,12 +272,12 @@
         const bill = S.computeBilling(r);
         return `
           <tr>
-            <td><strong class="mono">${esc(r.jobNo)}</strong><div class="cell-sub nowrap">${esc(S.formatDate(r.dateReceived))}</div></td>
-            <td><div class="cell-main">${esc(r.customerName)}</div><div class="cell-sub mono">${esc(r.phone)}</div></td>
-            <td><div class="cell-main">${esc(r.brandModel || '—')}</div><div class="cell-sub">${esc(r.deviceType)}</div></td>
-            <td>${statusBadge(r.status)}</td>
-            <td><strong style="color:${bill.balance > 0 ? 'var(--danger)' : 'var(--success)'};">${esc(S.formatCurrency(bill.balance, cfg.currency))}</strong></td>
-            <td>
+            <td data-label="Job #"><strong class="mono">${esc(r.jobNo)}</strong><div class="cell-sub nowrap">${esc(S.formatDate(r.dateReceived))}</div></td>
+            <td data-label="Customer"><div class="cell-main">${esc(r.customerName)}</div><div class="cell-sub mono">${esc(r.phone)}</div></td>
+            <td data-label="Device"><div class="cell-main">${esc(r.brandModel || '—')}</div><div class="cell-sub">${esc(r.deviceType)}</div></td>
+            <td data-label="Status">${statusBadge(r.status)}</td>
+            <td data-label="Balance"><strong style="color:${bill.balance > 0 ? 'var(--danger)' : 'var(--success)'};">${esc(S.formatCurrency(bill.balance, cfg.currency))}</strong></td>
+            <td data-label="Action">
               <div class="row-actions">
                 <button class="icon-btn" title="Print Receipt" data-action="print" data-job="${esc(r.jobNo)}">${ICONS.print}</button>
                 <button class="icon-btn" title="Edit" data-action="edit" data-job="${esc(r.jobNo)}">${ICONS.edit}</button>
@@ -571,19 +571,19 @@
         const waUrl = P.buildWhatsAppUrl(r, cfg);
         return `
           <tr>
-            <td><strong class="mono">${esc(r.jobNo)}</strong></td>
-            <td style="white-space:nowrap;">${esc(S.formatDate(r.dateReceived))}${r.expectedDate ? `<div class="cell-sub">Due: ${esc(S.formatDate(r.expectedDate))}</div>` : ''}</td>
-            <td><div class="cell-main">${esc(r.customerName)}</div><div class="cell-sub mono">${esc(r.phone)}</div></td>
-            <td><div class="cell-main">${esc(r.brandModel || '—')}</div><div class="cell-sub">${esc(r.deviceType)}${r.serialNo ? ' · ' + esc(r.serialNo) : ''}</div></td>
-            <td><div class="cell-problem" title="${esc(r.problem)}">${esc(r.problem)}</div></td>
-            <td>${inlineStatusSelect(r)}</td>
-            <td style="white-space:nowrap;">
+            <td data-label="Job #"><strong class="mono">${esc(r.jobNo)}</strong></td>
+            <td data-label="Received" style="white-space:nowrap;">${esc(S.formatDate(r.dateReceived))}${r.expectedDate ? `<div class="cell-sub">Due: ${esc(S.formatDate(r.expectedDate))}</div>` : ''}</td>
+            <td data-label="Customer"><div class="cell-main">${esc(r.customerName)}</div><div class="cell-sub mono">${esc(r.phone)}</div></td>
+            <td data-label="Device"><div class="cell-main">${esc(r.brandModel || '—')}</div><div class="cell-sub">${esc(r.deviceType)}${r.serialNo ? ' · ' + esc(r.serialNo) : ''}</div></td>
+            <td data-label="Problem"><div class="cell-problem" title="${esc(r.problem)}">${esc(r.problem)}</div></td>
+            <td data-label="Status">${inlineStatusSelect(r)}</td>
+            <td data-label="Total / Bal" style="white-space:nowrap;">
               <div class="cell-main">${esc(S.formatCurrency(bill.total, cfg.currency))}</div>
               <div class="cell-sub" style="color:${bill.balance > 0 ? 'var(--danger)' : 'var(--success)'}; font-weight:600;">
                 ${bill.balance > 0 ? 'Bal: ' + esc(S.formatCurrency(bill.balance, cfg.currency)) : 'Paid'}
               </div>
             </td>
-            <td>
+            <td data-label="Actions">
               <div class="row-actions">
                 <button class="icon-btn" title="View Details" data-action="view" data-job="${esc(r.jobNo)}">${ICONS.eye}</button>
                 <button class="icon-btn" title="Edit" data-action="edit" data-job="${esc(r.jobNo)}">${ICONS.edit}</button>
@@ -618,17 +618,17 @@
     } else {
       tbody.innerHTML = filtered.map(c => `
         <tr>
-          <td>
+          <td data-label="Customer">
             <div class="cell-main">${esc(c.customerName)}</div>
             ${c.email ? `<div class="cell-sub">${esc(c.email)}</div>` : (c.address ? `<div class="cell-sub">${esc(c.address)}</div>` : '')}
           </td>
-          <td class="mono">${esc(c.phone || '—')}${c.altPhone ? `<div class="cell-sub">${esc(c.altPhone)}</div>` : ''}</td>
-          <td><strong>${c.totalJobs}</strong></td>
-          <td>${c.activeJobs > 0 ? `<span class="badge badge-progress">${c.activeJobs} active</span>` : '<span class="cell-sub">0</span>'}</td>
-          <td>${esc(S.formatCurrency(c.totalSpent, cfg.currency))}</td>
-          <td><strong style="color:${c.balanceDue > 0 ? 'var(--danger)' : 'var(--success)'};">${esc(S.formatCurrency(c.balanceDue, cfg.currency))}</strong></td>
-          <td style="white-space:nowrap;">${esc(S.formatDate(c.lastVisit))}</td>
-          <td>
+          <td data-label="Phone" class="mono">${esc(c.phone || '—')}${c.altPhone ? `<div class="cell-sub">${esc(c.altPhone)}</div>` : ''}</td>
+          <td data-label="Total Repairs"><strong>${c.totalJobs}</strong></td>
+          <td data-label="Active">${c.activeJobs > 0 ? `<span class="badge badge-progress">${c.activeJobs} active</span>` : '<span class="cell-sub">0</span>'}</td>
+          <td data-label="Total Spent">${esc(S.formatCurrency(c.totalSpent, cfg.currency))}</td>
+          <td data-label="Balance Due"><strong style="color:${c.balanceDue > 0 ? 'var(--danger)' : 'var(--success)'};">${esc(S.formatCurrency(c.balanceDue, cfg.currency))}</strong></td>
+          <td data-label="Last Visit" style="white-space:nowrap;">${esc(S.formatDate(c.lastVisit))}</td>
+          <td data-label="Actions">
             <div class="row-actions">
               <button class="btn btn-sm" data-action="view-customer" data-key="${esc(c.key)}">History</button>
               <button class="btn btn-sm btn-primary" data-action="new-for-customer" data-key="${esc(c.key)}">+ Job</button>
@@ -717,20 +717,20 @@
         <div class="detail-item"><div class="k">Summary</div><div class="v">Spent: <strong>${esc(S.formatCurrency(c.totalSpent, cfg.currency))}</strong> &nbsp;|&nbsp; Balance Due: <strong style="color:${c.balanceDue > 0 ? 'var(--danger)' : 'var(--success)'};">${esc(S.formatCurrency(c.balanceDue, cfg.currency))}</strong></div></div>
       </div>
       <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table mobile-cards-table">
           <thead>
             <tr><th>Job #</th><th>Date</th><th>Device</th><th>Problem</th><th>Status</th><th>Balance</th><th>Action</th></tr>
           </thead>
           <tbody>
             ${c.jobs.map(j => `
               <tr>
-                <td class="mono"><strong>${esc(j.jobNo)}</strong></td>
-                <td style="white-space:nowrap;">${esc(S.formatDate(j.dateReceived))}</td>
-                <td>${esc(j.deviceType)} — ${esc(j.brandModel)}</td>
-                <td class="cell-problem" title="${esc(j.problem)}">${esc(j.problem)}</td>
-                <td>${statusBadge(j.status)}</td>
-                <td>${esc(S.formatCurrency(S.computeBilling(j).balance, cfg.currency))}</td>
-                <td>
+                <td data-label="Job #" class="mono"><strong>${esc(j.jobNo)}</strong></td>
+                <td data-label="Date" style="white-space:nowrap;">${esc(S.formatDate(j.dateReceived))}</td>
+                <td data-label="Device">${esc(j.deviceType)} — ${esc(j.brandModel)}</td>
+                <td data-label="Problem" class="cell-problem" title="${esc(j.problem)}">${esc(j.problem)}</td>
+                <td data-label="Status">${statusBadge(j.status)}</td>
+                <td data-label="Balance">${esc(S.formatCurrency(S.computeBilling(j).balance, cfg.currency))}</td>
+                <td data-label="Action">
                   <div class="row-actions">
                     <button class="icon-btn" title="Print" data-action="print" data-job="${esc(j.jobNo)}">${ICONS.print}</button>
                     <button class="icon-btn" title="Edit" data-action="edit" data-job="${esc(j.jobNo)}">${ICONS.edit}</button>
@@ -922,8 +922,8 @@
 
   /* ================= Events Binding ================= */
   function bindEvents() {
-    // Sidebar nav
-    document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+    // Sidebar & mobile bottom nav
+    document.querySelectorAll('.nav-item[data-view], .mnav-item[data-view]').forEach(btn => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
     document.querySelectorAll('[data-goto]').forEach(btn => {

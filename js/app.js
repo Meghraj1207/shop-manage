@@ -108,7 +108,7 @@
       meta.textContent = ts ? 'Synced ' + new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Live sync active';
       banner.classList.add('hidden');
     } else {
-      label.textContent = 'Local Demo Mode';
+      label.textContent = configured ? 'Sync Pending' : 'Offline Mode';
       meta.textContent = configured ? 'Not synced yet' : 'Saved in this browser';
       banner.classList.toggle('hidden', configured);
     }
@@ -1094,12 +1094,6 @@
         toast('Please click "Open Code.gs" to view and copy the script.', 'error');
       }
     });
-    $('btn-load-demo').addEventListener('click', () => {
-      if (!confirm('Add sample repair shop records to your local browser cache?')) return;
-      state.records = S.loadDemoData();
-      renderAll();
-      toast('Sample records loaded!', 'success');
-    });
     $('btn-clear-local').addEventListener('click', () => {
       if (!confirm('Clear all local browser records? (This does NOT delete anything in Google Sheets.)')) return;
       S.clearLocalData();
@@ -1260,7 +1254,7 @@
       showFb(
         updated.mode === 'cloud'
           ? `Login updated for "${updated.username}"! Stored securely in Google Apps Script. Other devices have been signed out.`
-          : `Demo login updated for "${updated.username}" in this browser.`,
+          : `Login updated for "${updated.username}" in this browser.`,
         true
       );
       toast('Login credentials updated!', 'success');

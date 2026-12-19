@@ -45,7 +45,7 @@
 
     $('tr-mode-note').textContent = S.isCloudConfigured(cfg)
       ? 'Live status synced with Google Sheet'
-      : 'Demo mode (local browser lookup)';
+      : '';
   }
 
   function renderResult(rec) {

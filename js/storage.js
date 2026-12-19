@@ -135,133 +135,8 @@
       + 'window.SHOP_DEFAULT_CONFIG = ' + JSON.stringify(clean, null, 2) + ';\n';
   }
 
-  function sampleRecords() {
-    const now = new Date().toISOString();
-    return [
-      {
-        jobNo: 'REP-0001',
-        dateReceived: addDaysISO(-5),
-        expectedDate: addDaysISO(-2),
-        status: 'Delivered',
-        customerName: 'Rahul Sharma',
-        phone: '9876543210',
-        altPhone: '',
-        email: 'rahul.sharma@example.com',
-        address: '14 MG Road, Sector 5',
-        deviceType: 'Laptop',
-        brandModel: 'HP Pavilion 15-eg2000',
-        serialNo: '5CD2184KLM',
-        accessories: 'Charger / Adapter, Laptop Bag',
-        deviceCondition: 'Minor lid scratches, powers on',
-        devicePasscode: '1234',
-        problem: 'Screen flickering and hinge feels loose on the left side.',
-        diagnosis: 'Replaced loose left hinge bracket and reseated eDP display cable.',
-        technician: 'Arjun',
-        estimatedCost: 2200,
-        advancePaid: 500,
-        finalCost: 2000,
-        warrantyDays: 90,
-        paymentStatus: 'Paid',
-        internalNotes: 'Repeat customer — gave ₹200 loyalty discount.',
-        createdAt: now,
-        updatedAt: now
-      },
-      {
-        jobNo: 'REP-0002',
-        dateReceived: addDaysISO(-2),
-        expectedDate: addDaysISO(0),
-        status: 'Ready',
-        customerName: 'Priya Verma',
-        phone: '9811223344',
-        altPhone: '9811223355',
-        email: 'priya.v@example.com',
-        address: '22 Park Avenue',
-        deviceType: 'Laptop',
-        brandModel: 'Dell Inspiron 14 5420',
-        serialNo: 'DL99283AB',
-        accessories: 'Charger / Adapter',
-        deviceCondition: 'Clean body, battery health low',
-        devicePasscode: '',
-        problem: 'Battery drains in 20 minutes and laptop gets very hot.',
-        diagnosis: 'Replaced thermal paste, cleaned fan dust, installed new 3-cell OEM battery.',
-        technician: 'Arjun',
-        estimatedCost: 3800,
-        advancePaid: 1000,
-        finalCost: 3800,
-        warrantyDays: 180,
-        paymentStatus: 'Partial',
-        internalNotes: 'Informed customer via WhatsApp; ready for pickup.',
-        createdAt: now,
-        updatedAt: now
-      },
-      {
-        jobNo: 'REP-0003',
-        dateReceived: addDaysISO(-1),
-        expectedDate: addDaysISO(2),
-        status: 'Waiting for Parts',
-        customerName: 'Amit Patel',
-        phone: '9765432109',
-        altPhone: '',
-        email: '',
-        address: '8 Station Colony',
-        deviceType: 'Laptop',
-        brandModel: 'Lenovo ThinkPad T14',
-        serialNo: 'PF3X89Q1',
-        accessories: 'Charger / Adapter, Mouse',
-        deviceCondition: 'No visible damage',
-        devicePasscode: '',
-        problem: 'Keyboard keys E, R, T not working after light coffee spill.',
-        diagnosis: 'Motherboard safe; backlit replacement keyboard ordered from supplier.',
-        technician: 'Sameer',
-        estimatedCost: 2800,
-        advancePaid: 500,
-        finalCost: 0,
-        warrantyDays: 90,
-        paymentStatus: 'Partial',
-        internalNotes: 'Part ETA tomorrow afternoon.',
-        createdAt: now,
-        updatedAt: now
-      },
-      {
-        jobNo: 'REP-0004',
-        dateReceived: todayISO(),
-        expectedDate: addDaysISO(1),
-        status: 'Pending',
-        customerName: 'Rahul Sharma',
-        phone: '9876543210',
-        altPhone: '',
-        email: 'rahul.sharma@example.com',
-        address: '14 MG Road, Sector 5',
-        deviceType: 'Desktop',
-        brandModel: 'Custom Office PC (i5)',
-        serialNo: '',
-        accessories: 'Power Cable',
-        deviceCondition: 'Dusty cabinet, powers on with no display',
-        devicePasscode: '',
-        problem: 'Slow boot and upgrading from 256GB HDD to 512GB NVMe SSD + RAM check.',
-        diagnosis: '',
-        technician: 'Sameer',
-        estimatedCost: 4200,
-        advancePaid: 0,
-        finalCost: 0,
-        warrantyDays: 365,
-        paymentStatus: 'Unpaid',
-        internalNotes: 'Check if data clone is needed.',
-        createdAt: now,
-        updatedAt: now
-      }
-    ];
-  }
-
   function readLocal() {
     try {
-      const initialized = localStorage.getItem(KEYS.INIT);
-      if (!initialized && !isCloudConfigured()) {
-        const samples = sampleRecords();
-        writeLocal(samples);
-        localStorage.setItem(KEYS.INIT, '1');
-        return samples;
-      }
       const data = JSON.parse(localStorage.getItem(KEYS.RECORDS) || '[]');
       return Array.isArray(data) ? data : [];
     } catch (_) {
@@ -513,7 +388,15 @@
     if (!u || !p) throw new Error('Please enter both User ID and Password.');
 
     if (isCloudConfigured()) {
-      const res = await apiPost({ action: 'login', username: u, password: p, remember: Boolean(remember) });
+      let res;
+      try {
+        res = await apiPost({ action: 'login', username: u, password: p, remember: Boolean(remember) });
+      } catch (err) {
+        if (err && /unknown action:\s*login/i.test(err.message || '')) {
+          throw new Error('Your Google Apps Script is running an older version. Paste the latest Code.gs in Apps Script and redeploy using Manage deployments → Edit → New version → Deploy.');
+        }
+        throw err;
+      }
       const session = {
         token: res.token,
         username: res.username || u,
@@ -792,12 +675,6 @@
     writeLocal([]);
   }
 
-  function loadDemoData() {
-    const samples = sampleRecords();
-    writeLocal(samples);
-    return samples;
-  }
-
   const EXPORT_COLUMNS = [
     'jobNo', 'dateReceived', 'expectedDate', 'status',
     'customerName', 'phone', 'altPhone', 'email', 'address',
@@ -908,7 +785,6 @@
     pushLocalToSheet,
     trackPublic,
     clearLocalData,
-    loadDemoData,
     exportCSV,
     parseCSV
   };

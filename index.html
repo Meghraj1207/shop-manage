@@ -120,7 +120,7 @@
         <div class="sync-card">
           <div class="sync-status-row">
             <span id="sync-dot" class="sync-dot"></span>
-            <span id="sync-label">Local Demo Mode</span>
+            <span id="sync-label">Not Connected</span>
           </div>
           <div id="sync-meta" class="sync-meta">Saved in this browser</div>
           <div class="user-row">
@@ -161,8 +161,8 @@
         <section id="view-dashboard" class="view-section active">
           <div id="local-mode-banner" class="banner hidden">
             <div>
-              <strong>Running in Local Demo Mode</strong>
-              <span>Data is currently stored only in this browser. Connect your Google Sheet link in Settings to save everything online across devices.</span>
+              <strong>Google Sheet Not Connected</strong>
+              <span>Connect your Google Sheet Web App URL in Settings to sync records across all devices.</span>
             </div>
             <button class="btn btn-sm" id="banner-goto-settings">Configure Google Sheet</button>
           </div>
@@ -421,7 +421,7 @@
 
             <div class="form-footer-bar">
               <div style="font-size:12px; color:var(--text-muted);" id="form-save-hint">
-                Saves directly to your connected Google Sheet (or local browser in demo mode).
+                Saves directly to your connected Google Sheet.
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn" id="btn-reset-form">Clear Form</button>
@@ -708,7 +708,7 @@
                 <div class="card-header">
                   <div>
                     <h2 class="card-title">Backup, Import &amp; Local Tools</h2>
-                    <p class="card-sub">Manage CSV imports or browser demo data</p>
+                    <p class="card-sub">Import CSV records or clear local browser cache</p>
                   </div>
                 </div>
                 <div class="card-body">
@@ -718,7 +718,6 @@
                         Import CSV File
                         <input type="file" id="input-import-csv" accept=".csv,text/csv" class="hidden">
                       </label>
-                      <button type="button" id="btn-load-demo" class="btn btn-sm">Load Sample Data</button>
                       <button type="button" id="btn-clear-local" class="btn btn-danger btn-sm">Clear Local Cache</button>
                     </div>
                     <button type="button" id="btn-reset-overrides" class="btn btn-ghost btn-sm" style="align-self:flex-start;">

@@ -1162,13 +1162,7 @@
     $('login-screen').classList.remove('hidden');
     $('login-shop-name').textContent = cfg.shopName || 'Repair Shop';
     document.title = `Sign In — ${cfg.shopName || 'Repair Shop'}`;
-    $('login-script-url').value = cfg.scriptUrl || '';
-
-    const isCloud = S.isCloudConfigured(cfg);
-    $('login-demo-hint').classList.toggle('hidden', isCloud);
-    $('login-subtitle').textContent = isCloud
-      ? 'Sign in with your Google Sheet admin credentials'
-      : 'Sign in to manage repairs & customers';
+    $('login-subtitle').textContent = 'Sign in to manage repairs & customers';
 
     const errEl = $('login-error');
     if (errorMsg) {
@@ -1285,30 +1279,6 @@
       const isHidden = input.type === 'password';
       input.type = isHidden ? 'text' : 'password';
       $('btn-toggle-pass').textContent = isHidden ? 'Hide' : 'Show';
-    });
-    $('btn-login-toggle-sheet').addEventListener('click', () => {
-      $('login-sheet-panel').classList.toggle('hidden');
-    });
-    $('btn-login-save-url').addEventListener('click', () => {
-      const url = $('login-script-url').value.trim();
-      if (!url || !/^https:\/\/script\.google\.com\//i.test(url)) {
-        const errEl = $('login-error');
-        errEl.textContent = 'Please enter a valid Google Apps Script Web App URL starting with https://script.google.com/';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      S.saveConfig({ scriptUrl: url });
-      S.clearSession(false);
-      $('login-sheet-panel').classList.add('hidden');
-      showLoginScreen('');
-      toast('Google Sheet URL saved! Sign in with your Sheet credentials.', 'success');
-    });
-    $('btn-login-clear-url').addEventListener('click', () => {
-      S.saveConfig({ scriptUrl: '' });
-      S.clearSession(false);
-      $('login-sheet-panel').classList.add('hidden');
-      showLoginScreen('');
-      toast('Switched to Local Demo Mode.', 'success');
     });
   }
 

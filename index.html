@@ -56,24 +56,7 @@
 
       <div id="login-error" class="connection-msg err hidden"></div>
 
-      <div id="login-demo-hint" class="login-hint hidden">
-        <strong>Local Demo Mode</strong> (no Google Sheet URL connected yet).<br>
-        Default demo login: ID <code>admin</code> &nbsp;|&nbsp; Pass <code>admin123</code>
-      </div>
-
-      <div id="login-sheet-panel" class="login-sheet-setup hidden">
-        <div class="field">
-          <label for="login-script-url">Google Apps Script Web App URL (<code>/exec</code>)</label>
-          <input type="url" id="login-script-url" class="input mono" placeholder="https://script.google.com/macros/s/.../exec">
-        </div>
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button type="button" id="btn-login-save-url" class="btn btn-primary btn-sm">Save Sheet URL</button>
-          <button type="button" id="btn-login-clear-url" class="btn btn-sm">Use Demo Mode</button>
-        </div>
-      </div>
-
-      <div class="login-footer-links">
-        <button type="button" id="btn-login-toggle-sheet" class="btn btn-ghost btn-sm" style="padding-left:0;">Configure Sheet URL</button>
+      <div class="login-footer-links" style="justify-content:center;">
         <a href="track.html">Customer Repair Tracker &rarr;</a>
       </div>
     </div>

@@ -524,10 +524,10 @@
       return session;
     }
 
-    // Local Demo Mode authentication
+    // Local Mode authentication
     const localAuth = getLocalAuth();
     if (u.toLowerCase() !== String(localAuth.username).toLowerCase() || p !== String(localAuth.password)) {
-      throw new Error('Invalid User ID or Password. (Demo default: admin / admin123)');
+      throw new Error('Invalid User ID or Password.');
     }
     const hours = remember ? 168 : 12;
     const session = {

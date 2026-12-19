@@ -80,8 +80,21 @@
 
   function getConfig() {
     const defaults = Object.assign({}, window.SHOP_DEFAULT_CONFIG || {});
+    const defaultUrl = String(defaults.scriptUrl || '').trim();
     try {
       const saved = JSON.parse(localStorage.getItem(KEYS.CONFIG) || '{}');
+      // If config.js's scriptUrl was added or changed since last local save,
+      // automatically adopt the new config.js URL instead of staying stuck on a stale URL.
+      if (defaultUrl && saved._defaultScriptUrl !== defaultUrl) {
+        const hadDifferentUrl = Boolean(saved.scriptUrl && saved.scriptUrl !== defaultUrl);
+        saved.scriptUrl = defaultUrl;
+        saved._defaultScriptUrl = defaultUrl;
+        localStorage.setItem(KEYS.CONFIG, JSON.stringify(saved));
+        if (hadDifferentUrl) {
+          sessionStorage.removeItem(KEYS.SESSION);
+          localStorage.removeItem(KEYS.SESSION);
+        }
+      }
       return Object.assign({}, defaults, saved);
     } catch (_) {
       return defaults;
@@ -89,8 +102,11 @@
   }
 
   function saveConfig(partial) {
+    const defaults = window.SHOP_DEFAULT_CONFIG || {};
     const current = getConfig();
-    const next = Object.assign({}, current, partial);
+    const next = Object.assign({}, current, partial, {
+      _defaultScriptUrl: String(defaults.scriptUrl || '').trim()
+    });
     if (next.scriptUrl) {
       next.scriptUrl = String(next.scriptUrl).trim();
     }
